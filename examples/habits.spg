@@ -1,0 +1,117 @@
+import SwiftUI
+
+// Plain SwiftUI: structs, an enum, an @Observable class,
+// @State, @Binding and ForEach($items).
+
+enum Kind: String, CaseIterable {
+    case mind, body, focus
+
+    var emoji: String {
+        switch self {
+        case .mind: "📚"
+        case .body: "🧘"
+        case .focus: "🎯"
+        }
+    }
+}
+
+struct Habit: Identifiable {
+    let id = UUID()
+    var name: String
+    var kind: Kind
+    var streak = 0
+    var doneToday = false
+}
+
+@Observable
+class HabitStore {
+    var habits = [
+        Habit(name: "Read 10 pages", kind: .mind, streak: 4),
+        Habit(name: "Stretch", kind: .body, streak: 12),
+        Habit(name: "Phone off after 10", kind: .focus)
+    ]
+
+    var completed: Int {
+        habits.filter { $0.doneToday }.count
+    }
+
+    func add(_ name: String, kind: Kind) {
+        guard !name.isEmpty else { return }
+        habits.append(Habit(name: name, kind: kind))
+    }
+}
+
+struct ContentView: View {
+    @State private var store = HabitStore()
+    @State private var newName = ""
+    @State private var newKind: Kind = .mind
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                summary
+
+                List {
+                    ForEach($store.habits) { $habit in
+                        HabitRow(habit: $habit)
+                    }
+                }
+
+                Picker("Kind", selection: $newKind) {
+                    ForEach(Kind.allCases, id: \.self) { kind in
+                        Text("\(kind.emoji) \(kind.rawValue.capitalized)").tag(kind)
+                    }
+                }
+                HStack {
+                    TextField("New habit", text: $newName)
+                    Button("Add") {
+                        store.add(newName, kind: newKind)
+                        newName = ""
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(newName.isEmpty)
+                }
+            }
+            .padding()
+            .navigationTitle("Habits")
+        }
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(store.completed) of \(store.habits.count) done today")
+                .font(.headline)
+            ProgressView(value: Double(store.completed), total: Double(store.habits.count))
+        }
+    }
+}
+
+struct HabitRow: View {
+    @Binding var habit: Habit
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(habit.kind.emoji)
+                .font(.title2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(habit.name)
+                Text("\(habit.streak)-day streak")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button {
+                habit.doneToday.toggle()
+                habit.streak += habit.doneToday ? 1 : -1
+            } label: {
+                Image(systemName: habit.doneToday ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(habit.doneToday ? .green : .gray)
+            }
+        }
+    }
+}
+
+#Preview {
+    ContentView()
+}

@@ -1,0 +1,172 @@
+import SwiftUI
+
+// NavigationStack, TabView, sheets, alerts, swipe to delete,
+// a grid and animations, all in plain SwiftUI.
+
+struct Fruit: Identifiable, Hashable {
+    let id = UUID()
+    var name: String
+    var emoji: String
+    var price: Double
+}
+
+@Observable
+class Stand {
+    var fruits = [
+        Fruit(name: "Apple", emoji: "🍎", price: 0.8),
+        Fruit(name: "Pear", emoji: "🍐", price: 1.1),
+        Fruit(name: "Peach", emoji: "🍑", price: 1.4),
+        Fruit(name: "Kiwi", emoji: "🥝", price: 0.6)
+    ]
+    var basket: [Fruit] = []
+}
+
+struct ContentView: View {
+    @State private var stand = Stand()
+
+    var body: some View {
+        TabView {
+            ShopView()
+                .tabItem { Label("Shop", systemImage: "storefront") }
+            BasketView()
+                .tabItem { Label("Basket", systemImage: "bag") }
+                .badge(stand.basket.count)
+        }
+        .environment(stand)
+    }
+}
+
+struct ShopView: View {
+    @Environment(Stand.self) private var stand
+    @State private var showingAdd = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(stand.fruits) { fruit in
+                    NavigationLink(value: fruit) {
+                        Text("\(fruit.emoji)  \(fruit.name)")
+                        Spacer()
+                        Text(fruit.price, format: .currency(code: "USD"))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .onDelete { offsets in
+                    stand.fruits.remove(atOffsets: offsets)
+                }
+            }
+            .navigationTitle("Fruit Stand")
+            .navigationDestination(for: Fruit.self) { fruit in
+                FruitDetail(fruit: fruit)
+            }
+            .toolbar {
+                Button { showingAdd = true } label: {
+                    Image(systemName: "plus")
+                }
+            }
+            .sheet(isPresented: $showingAdd) {
+                AddFruit()
+            }
+        }
+    }
+}
+
+struct FruitDetail: View {
+    let fruit: Fruit
+    @Environment(Stand.self) private var stand
+    @State private var big = false
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Text(fruit.emoji)
+                .font(.system(size: big ? 140 : 80))
+                .onTapGesture {
+                    withAnimation(.bouncy) { big.toggle() }
+                }
+            Text(fruit.price, format: .currency(code: "USD"))
+                .font(.title2)
+            Button("Add to basket") {
+                withAnimation { stand.basket.append(fruit) }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .navigationTitle(fruit.name)
+    }
+}
+
+struct AddFruit: View {
+    @Environment(Stand.self) private var stand
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var emoji = "🍌"
+    @State private var price = 1.0
+
+    let choices = ["🍌", "🍇", "🍓", "🍒", "🥭", "🍍"]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Name", text: $name)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 44))]) {
+                    ForEach(choices, id: \.self) { e in
+                        Text(e)
+                            .font(.largeTitle)
+                            .padding(4)
+                            .background(e == emoji ? Color.yellow.opacity(0.4) : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .onTapGesture { emoji = e }
+                    }
+                }
+                Stepper("Price \(price, specifier: "%.2f")", value: $price, in: 0.1...5, step: 0.1)
+            }
+            .navigationTitle("New fruit")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") {
+                        stand.fruits.append(Fruit(name: name, emoji: emoji, price: price))
+                        dismiss()
+                    }
+                    .disabled(name.isEmpty)
+                }
+            }
+        }
+    }
+}
+
+struct BasketView: View {
+    @Environment(Stand.self) private var stand
+    @State private var confirming = false
+
+    var total: Double { stand.basket.reduce(0) { $0 + $1.price } }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if stand.basket.isEmpty {
+                    ContentUnavailableView("Basket is empty", systemImage: "bag",
+                        description: Text("Add fruit from the shop."))
+                } else {
+                    List {
+                        ForEach(Array(stand.basket.enumerated()), id: \.offset) { _, fruit in
+                            Text("\(fruit.emoji)  \(fruit.name)")
+                        }
+                        LabeledContent("Total", value: total.formatted(.currency(code: "USD")))
+                            .bold()
+                        Button("Check out") { confirming = true }
+                    }
+                }
+            }
+            .navigationTitle("Basket")
+            .alert("Check out?", isPresented: $confirming) {
+                Button("Cancel", role: .cancel) { }
+                Button("Pay") { withAnimation { stand.basket.removeAll() } }
+            } message: {
+                Text("You’ll pay \(total.formatted(.currency(code: "USD"))).")
+            }
+        }
+    }
+}

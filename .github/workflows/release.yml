@@ -1,0 +1,38 @@
+name: Release
+# Builds standalone sprigc binaries for macOS, Windows and Linux and attaches
+# them to a GitHub Release. Runs when you push a tag like v0.3.0, or by hand
+# from the Actions tab.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  binaries:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: oven-sh/setup-bun@v2
+      - run: npm install
+      - run: npm test
+      - run: node build.js --binaries
+      - name: Zip one archive per platform
+        run: |
+          mkdir release
+          cd bin-dist
+          for f in *; do
+            name="${f%.exe}"
+            mkdir "$name"
+            if [ "$f" != "$name" ]; then cp "$f" "$name/sprigc.exe"; else cp "$f" "$name/sprigc"; fi
+            cp ../lib/ICON-LICENSES.txt "$name/"
+            zip -9qr "../release/$name.zip" "$name"
+          done
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.zip
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.3.0' }}
+          generate_release_notes: true

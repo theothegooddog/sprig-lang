@@ -1,0 +1,36 @@
+// Welcome to Sprig: SwiftUI-style views for the web.
+// Edit the code and the preview updates as you type.
+
+@State count = 0
+@State name = "World"
+
+VStack(spacing: 20) {
+  Text("Hello, \(name)!")
+    .font(.largeTitle)
+    .bold()
+
+  TextField("Your name", text: $name)
+    .frame(maxWidth: 280)
+
+  HStack(spacing: 28) {
+    Button("−") { count -= 1 }
+      .font(.title)
+    Text("\(count)")
+      .font(.system(size: 56, weight: .bold, design: .rounded))
+      .foregroundColor(count < 0 ? .red : .primary)
+    Button("+") { count += 1 }
+      .font(.title)
+  }
+
+  if count >= 10 {
+    Text("Double digits! 🎉")
+      .padding()
+      .background(.yellow.opacity(0.3))
+      .cornerRadius(12)
+  }
+
+  Button("Reset") { count = 0 }
+    .buttonStyle(.borderedProminent)
+    .disabled(count == 0)
+}
+.padding()

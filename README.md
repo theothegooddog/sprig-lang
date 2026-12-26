@@ -26,7 +26,7 @@ This repo holds:
 
 ## Get sprigc
 
-**Download a binary** from [Releases](https://github.com/theothegooddog/sprig/releases): macOS (Apple Silicon and Intel), Windows and Linux. Nothing else needs to be installed.
+**Download a binary** from [Releases](https://github.com/theothegooddog/sprig-lang/releases): macOS (Apple Silicon and Intel), Windows and Linux. Nothing else needs to be installed.
 
 On macOS, the first run may be blocked because the binary isn’t signed by a registered developer. Clear that once with:
 
@@ -37,8 +37,8 @@ xattr -d com.apple.quarantine sprigc
 **Or run it with Node 16+:**
 
 ```
-git clone https://github.com/theothegooddog/sprig.git
-cd sprig
+git clone https://github.com/theothegooddog/sprig-lang.git
+cd sprig-lang
 npm install
 node bin/sprigc.js examples/counter.spg
 ```
