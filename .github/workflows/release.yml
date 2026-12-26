@@ -22,14 +22,16 @@ jobs:
       - run: node build.js --binaries
       - name: Zip one archive per platform
         run: |
-          mkdir release
+          # Stage each archive in its own folder: the macOS and Linux binaries
+          # have no extension, so a folder beside them can't share their name.
+          mkdir -p release/stage
           cd bin-dist
           for f in *; do
             name="${f%.exe}"
-            mkdir "$name"
-            if [ "$f" != "$name" ]; then cp "$f" "$name/sprigc.exe"; else cp "$f" "$name/sprigc"; fi
-            cp ../lib/ICON-LICENSES.txt "$name/"
-            zip -9qr "../release/$name.zip" "$name"
+            mkdir "../release/stage/$name"
+            if [ "$f" != "$name" ]; then cp "$f" "../release/stage/$name/sprigc.exe"; else cp "$f" "../release/stage/$name/sprigc"; fi
+            cp ../lib/ICON-LICENSES.txt "../release/stage/$name/"
+            (cd ../release/stage && zip -9qr "../$name.zip" "$name")
           done
       - uses: softprops/action-gh-release@v2
         with:
